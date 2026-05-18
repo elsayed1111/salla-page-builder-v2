@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(uuid())
+  sallaMerchantId BigInt    @unique
+  email           String
+  accessToken     String?
+  refreshToken    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  landingPages LandingPage[]
+  assets       Asset[]
+  integrations Integration[]
+}
+
+model LandingPage {
+  id            String   @id @default(uuid())
+  userId        String
+  name          String
+  slug          String   @unique
+  htmlContent   String?
+  cssContent    String?
+  jsContent     String?
+  status        String   @default("DRAFT")
+  publishedUrl  String?
+  metadata      Json?
+  views         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analytics    PageAnalytics[]
+  heatmapData  HeatmapData[]
+
+  @@index([userId])
+  @@index([slug])
+  @@index([status])
+}
+
+model Template {
+  id          String   @id @default(uuid())
+  name        String
+  thumbnailUrl String?
+  htmlContent String
+  cssContent  String?
+  jsContent   String?
+  category    String?
+  isBuiltIn   Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model Element {
+  id           String   @id @default(uuid())
+  name         String
+  htmlTemplate String
+  cssTemplate  String?
+  jsTemplate   String?
+  category     String?
+  thumbnailUrl String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model Asset {
+  id        String   @id @default(uuid())
+  userId    String
+  fileUrl   String
+  fileType  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PageAnalytics {
+  id        String   @id @default(uuid())
+  pageId    String
+  eventType String
+  timestamp DateTime @default(now())
+  userAgent String?
+  ipAddress String?
+  sessionId String?
+  value     Float?
+  createdAt DateTime @default(now())
+
+  page LandingPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId])
+  @@index([eventType])
+  @@index([timestamp])
+}
+
+model HeatmapData {
+  id           String   @id @default(uuid())
+  pageId       String
+  eventType    String
+  timestamp    DateTime @default(now())
+  sessionId    String?
+  xCoordinate  Float?
+  yCoordinate  Float?
+  elementId    String?
+  scrollDepth  Float?
+  createdAt    DateTime @default(now())
+
+  page LandingPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId])
+  @@index([eventType])
+  @@index([timestamp])
+}
+
+model Integration {
+  id          String   @id @default(uuid())
+  userId      String
+  serviceName String
+  apiKey      String?
+  settings    Json?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([serviceName])
+}
